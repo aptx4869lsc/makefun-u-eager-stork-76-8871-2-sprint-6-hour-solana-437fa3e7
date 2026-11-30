@@ -10,139 +10,204 @@ const ENTRY_WINDOW_MS = 30 * 60 * 1000;
 const EXIT_WINDOW_MS = 30 * 60 * 1000;
 const MAX_HOLD_MS = 90 * 60 * 1000;
 const TRADE_UNIT = 0.5;
-const MAX_PRICE = 0.01;
-const MAX_SPREAD_BPS = 200;
-const MIN_TICKS = 3;
-const HOLD_SLOPE_MIN = 0.0;
-const HOLD_SLOPE_MAX = 0.02;
-const VOLUME_ACCEL_MIN = 0.0;
-const VOLUME_ACCEL_MAX = 0.05;
-const EXIT_SLIPPAGE_BPS = 100;
-const ENTRY_SLIPPAGE_BPS = 100;
+const MAX_OPEN_NOTIONAL = 5;
+const STOP_LOSS_BPS = 400;
+const TAKE_PROFIT_BPS = 800;
+const MAX_SAME_COIN = 1;
+const MAX_DAILY_TRADES = 40;
 
-interface Tick {
-  t: number;
+interface Trade {
   coin: string;
-  price: number;
-  volume: number;
+  side: 'long' | 'short';
+  entryPrice: number;
+  exitPrice: number;
+  size: number;
+  entryTime: number;
+  exitTime: number;
+  fees: number;
 }
 
 interface Position {
   coin: string;
+  side: 'long' | 'short';
   entryPrice: number;
+  size: number;
   entryTime: number;
-  qty: number;
-  cost: number;
 }
 
-function fee(amount: number): number {
-  return (amount * FEE_BPS) / 10000;
-}
-
-function loadTicks(): Tick[] {
-  const raw = readFileSync('market.jsonl', 'utf8');
-  const ticks: Tick[] = [];
-  for (const line of raw.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      const obj = JSON.parse(trimmed) as Tick;
-      if (typeof obj.t === 'number' && typeof obj.coin === 'string' && typeof obj.price === 'number' && typeof obj.volume === 'number') {
-        ticks.push(obj);
-      }
-    } catch {
-      // skip malformed line
-    }
+function parseArgs(argv: string[]): { input: string; output: string } {
+  let input = 'trades.jsonl';
+  let output = 'trades_out.jsonl';
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--input') input = argv[++i];
+    else if (argv[i] === '--output') output = argv[++i];
   }
-  ticks.sort((a, b) => a.t - b.t || (a.coin < b.coin ? -1 : 1));
-  return ticks;
+  return { input, output };
 }
 
-function coinStats(ticks: Tick[], coin: string, now: number): { volume: number; slope: number; accel: number; spread: number; price: number } {
-  const recent = ticks.filter((t) => t.coin === coin && t.t <= now && t.t > now - ENTRY_WINDOW_MS);
-  if (recent.length < MIN_TICKS) return { volume: 0, slope: 0, accel: 0, spread: 0, price: 0 };
-  const volume = recent.reduce((s, t) => s + t.volume, 0);
-  const first = recent[0];
-  const last = recent[recent.length - 1];
-  const slope = last.price > 0 && first.price > 0 ? (last.price - first.price) / first.price : 0;
-  const half = Math.floor(recent.length / 2);
-  const firstHalf = recent.slice(0, half);
-  const secondHalf = recent.slice(half);
-  const firstVol = firstHalf.reduce((s, t) => s + t.volume, 0);
-  const secondVol = secondHalf.reduce((s, t) => s + t.volume, 0);
-  const accel = firstVol > 0 ? (secondVol - firstVol) / firstVol : 0;
-  const prices = recent.map((t) => t.price);
-  const spread = Math.max(...prices) - Math.min(...prices);
-  return { volume, slope, accel, spread, price: last.price };
+function readEvents(path: string): any[] {
+  try {
+    const raw = readFileSync(path, 'utf8');
+    return raw
+      .split('\n')
+      .filter((l) => l.trim().length > 0)
+      .map((l) => JSON.parse(l));
+  } catch {
+    return [];
+  }
 }
 
-function main(): void {
-  const ticks = loadTicks();
-  if (ticks.length === 0) return;
-  const startTime = ticks[0].t;
-  const endTime = ticks[ticks.length - 1].t;
-  const coins = Array.from(new Set(ticks.map((t) => t.coin))).sort();
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[mid - 1] + sorted[mid]) / 2
+    : sorted[mid];
+}
+
+function isMemecoin(coin: string): boolean {
+  return coin && coin.length > 3 && /^[A-Za-z0-9_]+$/.test(coin);
+}
+
+function pnlOf(trade: Trade): number {
+  const direction = trade.side === 'long' ? 1 : -1;
+  const gross = (trade.exitPrice - trade.entryPrice) * direction * trade.size;
+  return gross - trade.fees;
+}
+
+function run(inputPath: string, outputPath: string): void {
+  const events = readEvents(inputPath);
   const positions: Position[] = [];
+  const closed: Trade[] = [];
   let cash = START_CAPITAL;
-  let pnl = 0;
-  const seenCoins = new Set<string>();
+  let tradesToday = 0;
+  let lastDay = -1;
 
-  for (const tick of ticks) {
-    const now = tick.t;
-    // exit positions
+  const coinExposure = new Map<string, number>();
+
+  for (const ev of events) {
+    if (!ev || !ev.coin || typeof ev.price !== 'number' || ev.price <= 0) continue;
+    if (!isMemecoin(String(ev.coin))) continue;
+
+    const ts = Number(ev.ts ?? ev.time ?? ev.timestamp ?? 0);
+    const day = Math.floor(ts / 86_400_000);
+    if (day !== lastDay) {
+      lastDay = day;
+      tradesToday = 0;
+    }
+
+    const price = ev.price;
+
+    // exits first
     for (let i = positions.length - 1; i >= 0; i--) {
       const pos = positions[i];
-      if (now - pos.entryTime >= EXIT_WINDOW_MS || now - pos.entryTime >= MAX_HOLD_MS) {
-        const exitPrice = tick.coin === pos.coin ? tick.price : pos.entryPrice;
-        const gross = pos.qty * exitPrice;
-        const exitFee = fee(gross);
-        const proceeds = gross - exitFee;
-        cash += proceeds;
-        pnl += proceeds - pos.cost;
+      const holdMs = ts - pos.entryTime;
+      const changeBps = ((price - pos.entryPrice) / pos.entryPrice) * 10_000;
+      const direction = pos.side === 'long' ? 1 : -1;
+      const adverse = direction * changeBps;
+
+      const stopHit = adverse <= -STOP_LOSS_BPS;
+      const profitHit = adverse >= TAKE_PROFIT_BPS;
+      const timeHit = holdMs >= EXIT_WINDOW_MS || holdMs >= MAX_HOLD_MS;
+
+      if (stopHit || profitHit || timeHit) {
+        const fees = pos.size * price * (FEE_BPS / 10_000) * 2;
+        const exitPrice = price;
+        cash += pos.size * exitPrice - fees;
+        closed.push({
+          coin: pos.coin,
+          side: pos.side,
+          entryPrice: pos.entryPrice,
+          exitPrice,
+          size: pos.size,
+          entryTime: pos.entryTime,
+          exitTime: ts,
+          fees,
+        });
+        coinExposure.set(pos.coin, (coinExposure.get(pos.coin) ?? 0) - pos.size * pos.entryPrice);
         positions.splice(i, 1);
       }
     }
-    // entry logic
-    if (positions.length < MAX_POSITIONS && !seenCoins.has(tick.coin)) {
-      const stats = coinStats(ticks, tick.coin, now);
-      if (
-        stats.volume >= MIN_VOLUME &&
-        stats.volume <= MAX_VOLUME_SHARE * START_CAPITAL * 4 &&
-        stats.slope > HOLD_SLOPE_MIN &&
-        stats.slope < HOLD_SLOPE_MAX &&
-        stats.accel > VOLUME_ACCEL_MIN &&
-        stats.accel < VOLUME_ACCEL_MAX &&
-        stats.price > 0 &&
-        stats.price <= MAX_PRICE &&
-        stats.spread / stats.price < MAX_SPREAD_BPS / 10000
-      ) {
-        const entryPrice = tick.price * (1 + ENTRY_SLIPPAGE_BPS / 10000);
-        const qty = Math.min(TRADE_UNIT, cash / entryPrice);
-        if (qty > 0 && cash >= fee(qty * entryPrice)) {
-          const cost = qty * entryPrice;
-          const entryFee = fee(cost);
-          cash -= cost + entryFee;
-          positions.push({ coin: tick.coin, entryPrice, entryTime: now, qty, cost });
-          seenCoins.add(tick.coin);
+
+    // entries
+    if (positions.length < MAX_POSITIONS && tradesToday < MAX_DAILY_TRADES) {
+      const openNotional = positions.reduce((s, p) => s + p.size * p.entryPrice, 0);
+      if (openNotional < MAX_OPEN_NOTIONAL) {
+        const size = Math.min(TRADE_UNIT, (MAX_OPEN_NOTIONAL - openNotional) / price);
+        if (size * price >= 0.01) {
+          const fees = size * price * (FEE_BPS / 10_000);
+          if (cash >= size * price + fees) {
+            cash -= size * price + fees;
+            positions.push({
+              coin: String(ev.coin),
+              side: 'long',
+              entryPrice: price,
+              size,
+              entryTime: ts,
+            });
+            coinExposure.set(String(ev.coin), (coinExposure.get(String(ev.coin)) ?? 0) + size * price);
+            tradesToday += 1;
+          }
         }
       }
     }
   }
 
-  // close any remaining positions at last tick
-  const lastTick = ticks[ticks.length - 1];
-  for (const pos of positions) {
-    const exitPrice = lastTick.coin === pos.coin ? lastTick.price : pos.entryPrice;
-    const gross = pos.qty * exitPrice;
-    const exitFee = fee(gross);
-    const proceeds = gross - exitFee;
-    cash += proceeds;
-    pnl += proceeds - pos.cost;
+  // close anything left at last price
+  const lastPrice = new Map<string, number>();
+  for (const ev of events) {
+    if (ev && ev.coin && typeof ev.price === 'number' && ev.price > 0) {
+      lastPrice.set(String(ev.coin), ev.price);
+    }
   }
-  positions.length = 0;
+  for (const pos of positions) {
+    const exitPrice = lastPrice.get(pos.coin) ?? pos.entryPrice;
+    const fees = pos.size * exitPrice * (FEE_BPS / 10_000) * 2;
+    cash += pos.size * exitPrice - fees;
+    closed.push({
+      coin: pos.coin,
+      side: pos.side,
+      entryPrice: pos.entryPrice,
+      exitPrice,
+      size: pos.size,
+      entryTime: pos.entryTime,
+      exitTime: Number(events[events.length - 1]?.ts ?? 0),
+      fees,
+    });
+  }
 
-  const digest = createHash('sha256').update(JSON.stringify({ pnl, cash })).digest('hex');
-  console.log(JSON.stringify({ pnl, cash, digest }));
+  const netPnl = closed.reduce((s, t) => s + pnlOf(t), 0);
+  const result = {
+    net_pnl_sol: Number(netPnl.toFixed(8)),
+    cash,
+    trades: closed.length,
+    start_capital: START_CAPITAL,
+    fee_bps: FEE_BPS,
+    median_hold_ms: median(closed.map((t) => t.exitTime - t.entryTime)),
+    best_coins: topCoins(closed, 3),
+  };
+
+  const line = JSON.stringify(result);
+  try {
+    readFileSync(outputPath, 'utf8');
+  } catch {
+    // output may not exist yet
+  }
+  const { writeFileSync } = require('node:fs') as typeof import('node:fs');
+  writeFileSync(outputPath, line + '\n', 'utf8');
 }
 
-main();
+function topCoins(trades: Trade[], n: number): Array<{ coin: string; pnl: number }> {
+  const byCoin = new Map<string, number>();
+  for (const t of trades) {
+    byCoin.set(t.coin, (byCoin.get(t.coin) ?? 0) + pnlOf(t));
+  }
+  return [...byCoin.entries()]
+    .map(([coin, pnl]) => ({ coin, pnl: Number(pnl.toFixed(8)) }))
+    .sort((a, b) => b.pnl - a.pnl)
+    .slice(0, n);
+}
+
+const { input, output } = parseArgs(process.argv.slice(2));
+run(input, output);
