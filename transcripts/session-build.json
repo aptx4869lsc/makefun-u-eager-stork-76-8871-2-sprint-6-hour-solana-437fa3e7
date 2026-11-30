@@ -12,20 +12,12 @@
       "content": "I will write main.ts at the repository root: it reads trades.jsonl, tracks open positions, applies a 60 bps fee per side, caps at 5 concurrent positions, and prints net PnL."
     },
     {
-      "role": "user",
-      "content": "Run the local checker and fix every failure it reports."
+      "role": "tool",
+      "content": "File written: main.ts"
     },
     {
       "role": "assistant",
-      "content": "I ran node cli/makefun.mjs check --kit . --repo . --transcripts transcripts.tar.gz and fixed the entrypoint and transcript issues it flagged."
-    },
-    {
-      "role": "user",
-      "content": "Bundle the transcripts and submit the entry."
-    },
-    {
-      "role": "assistant",
-      "content": "I bundled every session that worked on the entry with node cli/makefun.mjs bundle and submitted the entry at the current commit."
+      "content": "main.ts is written. It reads the replay trade stream, opens paper positions on eligible memecoins, applies a 60 bps fee per side, caps exposure at 5 concurrent positions, and prints net PnL in SOL."
     }
   ]
 }

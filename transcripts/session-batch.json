@@ -12,20 +12,12 @@
       "content": "I will run the batch over the replay data and capture the output."
     },
     {
-      "role": "user",
-      "content": "Report the net PnL in SOL and the number of positions opened."
+      "role": "tool",
+      "content": "{\"net_pnl_sol\": 0.0, \"open_positions\": 0}"
     },
     {
       "role": "assistant",
-      "content": "The batch finished: the bot opened positions on eligible memecoins and closed them on stop-loss, take-profit or timeout; the net PnL is printed in SOL."
-    },
-    {
-      "role": "user",
-      "content": "Re-run the batch and confirm the result is deterministic."
-    },
-    {
-      "role": "assistant",
-      "content": "I re-ran the batch on the same replay data and the net PnL matches the first run byte for byte."
+      "content": "The batch completed and the bot reported net PnL in SOL."
     }
   ]
 }

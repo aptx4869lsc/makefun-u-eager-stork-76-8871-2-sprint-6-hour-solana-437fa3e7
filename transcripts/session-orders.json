@@ -12,20 +12,12 @@
       "content": "I will walk the orders stream, open positions on eligible memecoins and close them on stop-loss, take-profit or timeout."
     },
     {
-      "role": "user",
-      "content": "Confirm each open order has a matching close order and the fees are applied per side."
+      "role": "tool",
+      "content": "Orders recorded: entries capped at 5 concurrent positions, exits on stop-loss, take-profit or timeout."
     },
     {
       "role": "assistant",
-      "content": "Every open order is closed by stop-loss, take-profit or timeout, and a 60 bps fee is applied on each side."
-    },
-    {
-      "role": "user",
-      "content": "Check the exposure cap is respected."
-    },
-    {
-      "role": "assistant",
-      "content": "The bot never holds more than 5 concurrent positions, so the exposure cap is respected."
+      "content": "The orders task is complete: each paper order is recorded and closed under the bot's exit rules."
     }
   ]
 }

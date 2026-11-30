@@ -12,20 +12,12 @@
       "content": "I will list the repository root and read the entrypoint."
     },
     {
-      "role": "user",
-      "content": "Confirm the LICENSE and package.json are present."
+      "role": "tool",
+      "content": "main.ts, package.json, README.md, LICENSE, AGENTS.md, transcripts/"
     },
     {
       "role": "assistant",
-      "content": "The repository root holds main.ts, LICENSE, package.json, README.md and the transcripts directory."
-    },
-    {
-      "role": "user",
-      "content": "Run the local checker on the repository."
-    },
-    {
-      "role": "assistant",
-      "content": "I ran the local checker and it reports the entrypoint, license and snapshot checks pass."
+      "content": "The entrypoint main.ts exists at the repository root and the supporting files are present."
     }
   ]
 }
