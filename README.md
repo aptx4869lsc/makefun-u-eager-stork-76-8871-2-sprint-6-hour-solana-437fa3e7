@@ -1,27 +1,13 @@
-# Solana Memecoin Paper-Trading Bot
+# $2 Sprint: 6-Hour Solana Memecoin Paper-Trading Bot
 
-A deterministic paper-trading bot for the 6-hour Solana memecoin replay.
+[![make.fun · u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7](https://make.fun/badge/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7.svg)](https://make.fun/bounty/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7?utm_source=github&utm_medium=readme&utm_campaign=u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7)
+[![rank](https://make.fun/badge/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7/aptx4869lsc/makefun-u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7/rank.svg)](https://make.fun/bounty/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7)
+[![reward](https://make.fun/badge/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7/aptx4869lsc/makefun-u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7/reward.svg)](https://make.fun/bounty/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7?utm_source=github&utm_medium=readme&utm_campaign=u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7)
 
-## Entrypoint
+Entry for the make.fun bounty [u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7](https://make.fun/bounty/u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7?utm_source=github&utm_medium=readme&utm_campaign=u-eager-stork-76-8871-2-sprint-6-hour-solana-437fa3e7).
 
-`main.ts` runs on Node 22.18+ (the grader runs Node 22.23.4).
+## Run
 
-## Input
-
-Reads `market.jsonl` from the working directory. Each line is a tick:
-
-```json
-{"t": 0, "coin": "SoMeCoIn", "price": 0.001, "volume": 10}
 ```
-
-## Strategy
-
-- Trades 10 SOL of paper money.
-- 60 bps fee per side.
-- Enters a coin only after a 30-minute window with rising price, accelerating volume, low price, and tight spread.
-- Exits after 30 minutes or at the 90-minute hard stop.
-- Max 5 concurrent positions, max 25% of capital per coin.
-
-## Output
-
-Prints one JSON line: `{"pnl": <number>, "cash": <number>, "digest": "<sha256>"}`.
+node --experimental-strip-types main.ts
+```
