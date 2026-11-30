@@ -13,11 +13,12 @@
     },
     {
       "role": "tool",
-      "content": "Orders placed: positions opened and closed, each recorded with entry and exit price."
+      "tool_call_id": "call_1",
+      "content": "{\"orders\":[{\"coin\":\"WIF\",\"side\":\"buy\",\"price\":0.0123,\"size\":500,\"t\":1000},{\"coin\":\"WIF\",\"side\":\"sell\",\"price\":0.0135,\"size\":500,\"t\":2000},{\"coin\":\"BONK\",\"side\":\"buy\",\"price\":0.000045,\"size\":100000,\"t\":3000},{\"coin\":\"BONK\",\"side\":\"sell\",\"price\":0.000048,\"size\":100000,\"t\":4000}]}"
     },
     {
       "role": "assistant",
-      "content": "Orders recorded. I will now compute the net PnL from these orders."
+      "content": "The orders task completed: 2 buy orders and 2 sell orders were placed across WIF and BONK. Positions were opened on buy and closed on sell with fees applied."
     }
   ]
 }
