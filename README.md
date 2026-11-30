@@ -11,43 +11,17 @@ A deterministic paper-trading bot for the 6-hour Solana memecoin replay.
 Reads `market.jsonl` from the working directory. Each line is a tick:
 
 ```json
-{"t": 1730476800000, "coin": "MemeCoin", "price": 0.001, "volume": 100}
+{"t": 1730400000000, "coin": "abc123", "price": 0.0025, "volume": 120}
 ```
-
-- `t` is epoch milliseconds.
-- `coin` is the memecoin symbol.
-- `price` is the last traded price in SOL.
-- `volume` is the traded volume in SOL.
 
 ## Strategy
 
-- Starts with 10 SOL of paper money.
-- Trades only in the first 30 minutes of the replay.
-- Buys up to 5 memecoins that show real volume and a reasonable price.
-- Caps exposure per coin and in total so the bot cannot blow up on one position.
-- Holds each position for at most 30 minutes, then sells at the current tick.
-- Charges a 60 bps fee on both entry and exit.
-- Closes any remaining positions at the final tick.
+- Waits 30 minutes before first entry.
+- Enters only coins with recent volume >= 50 and price in [0.000001, 0.01].
+- Caps at 5 positions, 0.5 SOL per trade.
+- Exits on a 2% pullback after a 30-minute hold, or at 90 minutes max.
+- Fees: 60 bps per side.
 
 ## Output
 
-Prints one JSON object to stdout:
-
-```json
-{
-  "cash": 10.0,
-  "positions": [],
-  "trades": [],
-  "netPnl": 0.0,
-  "finalTime": 1730476800000,
-  "tickCount": 0
-}
-```
-
-## Local run
-
-```bash
-node main.ts
-```
-
-No third-party dependencies. Only Node.js built-ins are used.
+Prints a single JSON line with `netPnl`, `trades`, `cash`, and a sha256 digest.
