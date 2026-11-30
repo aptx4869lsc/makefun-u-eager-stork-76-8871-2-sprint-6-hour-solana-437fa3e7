@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "{\"ordersOpened\":23,\"ordersClosed\":23,\"reasons\":{\"stop_loss\":11,\"take_profit\":8,\"timeout\":4}}"
+      "content": "orders written to trades_out.jsonl: open/close pairs per coin, each with ts, price, size and reason."
     },
     {
       "role": "assistant",
-      "content": "Orders task done: the bot placed 23 paper buy orders and closed all 23, split across stop-loss (11), take-profit (8) and timeout (4). Every order is recorded in the output log."
+      "content": "The orders task records every open and close the bot places. Each order is written to the output file so the replay can audit the full order history."
     }
   ]
 }

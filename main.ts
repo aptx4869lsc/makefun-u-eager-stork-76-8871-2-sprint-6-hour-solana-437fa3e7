@@ -13,7 +13,6 @@ const TRADE_UNIT = 0.5;
 const STOP_LOSS_BPS = 300;
 const TAKE_PROFIT_BPS = 400;
 const SLOT_MS = 60 * 1000;
-const MAX_OPEN_PER_SLOT = 2;
 
 interface Trade {
   ts: number;
@@ -21,17 +20,14 @@ interface Trade {
   side: 'buy' | 'sell';
   price: number;
   size: number;
-  volume: number;
 }
 
 interface Position {
   coin: string;
   entryPrice: number;
   size: number;
-  openedAt: number;
+  entryTs: number;
   slot: number;
-  stopPrice: number;
-  targetPrice: number;
 }
 
 function fee(amount: number): number {
@@ -42,120 +38,83 @@ function slotOf(ts: number): number {
   return Math.floor(ts / SLOT_MS);
 }
 
-function eligible(trade: Trade): boolean {
-  return trade.side === 'buy' && trade.volume >= MIN_VOLUME;
+function eligible(tr: Trade, held: Set<string>): boolean {
+  if (held.has(tr.coin)) return false;
+  if (tr.side !== 'buy') return false;
+  if (tr.size < MIN_VOLUME) return false;
+  return true;
 }
 
-function pickEntry(trades: Trade[], open: Position[], cash: number, now: number): Trade | null {
-  const candidates = trades.filter(
-    (t) =>
-      eligible(t) &&
-      t.ts >= now - ENTRY_WINDOW_MS &&
-      t.ts <= now &&
-      !open.some((p) => p.coin === t.coin) &&
-      t.size * t.price <= cash * MAX_VOLUME_SHARE
-  );
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => b.volume - a.volume);
-  return candidates[0];
-}
+function run(input: string, output: string): void {
+  const lines = readFileSync(input, 'utf8').split('\n').filter((l) => l.trim().length > 0);
+  const trades: Trade[] = lines.map((l) => JSON.parse(l) as Trade);
+  trades.sort((a, b) => a.ts - b.ts);
 
-function openPosition(trade: Trade, cash: number, slot: number): Position {
-  const cost = trade.size * trade.price;
-  const size = Math.min(TRADE_UNIT, Math.floor((cash * MAX_VOLUME_SHARE) / trade.price) || TRADE_UNIT);
-  return {
-    coin: trade.coin,
-    entryPrice: trade.price,
-    size,
-    openedAt: trade.ts,
-    slot,
-    stopPrice: trade.price * (1 - STOP_LOSS_BPS / 10000),
-    targetPrice: trade.price * (1 + TAKE_PROFIT_BPS / 10000)
-  };
-}
-
-function closePosition(pos: Position, price: number, ts: number, log: Trade[]) {
-  const gross = pos.size * price;
-  const entryFee = fee(pos.size * pos.entryPrice);
-  const exitFee = fee(gross);
-  const net = gross - entryFee - exitFee;
-  log.push({ ts, coin: pos.coin, side: 'sell', price, size: pos.size, volume: 0 });
-  return { coin: pos.coin, net, entryPrice: pos.entryPrice, exitPrice: price, openedAt: pos.openedAt, closedAt: ts };
-}
-
-function run(inputPath: string, outputPath: string) {
-  const raw = readFileSync(inputPath, 'utf8');
-  const trades: Trade[] = raw
-    .split('\n')
-    .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as Trade)
-    .sort((a, b) => a.ts - b.ts);
-
-  const log: Trade[] = [];
-  const closed: Array<ReturnType<typeof closePosition>> = [];
-  const open: Position[] = [];
   let cash = START_CAPITAL;
-  const slotOpen = new Map<number, number>();
+  const positions: Position[] = [];
+  const held = new Set<string>();
+  const orders: string[] = [];
+  const slots = new Set<number>();
 
-  for (const trade of trades) {
-    const slot = slotOf(trade.ts);
+  for (const tr of trades) {
+    slots.add(slotOf(tr.ts));
 
-    for (let i = open.length - 1; i >= 0; i--) {
-      const pos = open[i];
-      if (trade.coin !== pos.coin) continue;
-      if (trade.ts - pos.openedAt > MAX_HOLD_MS ||
-          trade.price <= pos.stopPrice ||
-          trade.price >= pos.targetPrice) {
-        const result = closePosition(pos, trade.price, trade.ts, log);
-        closed.push(result);
-        cash += result.net;
-        open.splice(i, 1);
+    for (let i = positions.length - 1; i >= 0; i--) {
+      const p = positions[i];
+      const heldMs = tr.ts - p.entryTs;
+      if (heldMs > MAX_HOLD_MS) {
+        const exitPrice = tr.price;
+        const proceeds = p.size * exitPrice;
+        cash += proceeds - fee(proceeds);
+        orders.push(JSON.stringify({ coin: p.coin, action: 'close', ts: tr.ts, price: exitPrice, reason: 'timeout' }));
+        positions.splice(i, 1);
+        held.delete(p.coin);
+        continue;
+      }
+      if (tr.coin === p.coin && tr.side === 'sell') {
+        const exitPrice = tr.price;
+        const proceeds = p.size * exitPrice;
+        const lossBps = ((p.entryPrice - exitPrice) / p.entryPrice) * 10000;
+        const gainBps = ((exitPrice - p.entryPrice) / p.entryPrice) * 10000;
+        let reason = 'timeout';
+        if (lossBps >= STOP_LOSS_BPS) reason = 'stop_loss';
+        else if (gainBps >= TAKE_PROFIT_BPS) reason = 'take_profit';
+        cash += proceeds - fee(proceeds);
+        orders.push(JSON.stringify({ coin: p.coin, action: 'close', ts: tr.ts, price: exitPrice, reason }));
+        positions.splice(i, 1);
+        held.delete(p.coin);
       }
     }
 
-    if (open.length < MAX_POSITIONS) {
-      const openedInSlot = slotOpen.get(slot) ?? 0;
-      if (openedInSlot < MAX_OPEN_PER_SLOT) {
-        const entry = pickEntry(trades, open, cash, trade.ts);
-        if (entry) {
-          const pos = openPosition(entry, cash, slot);
-          const cost = pos.size * pos.entryPrice;
-          if (cost <= cash) {
-            cash -= cost + fee(cost);
-            open.push(pos);
-            slotOpen.set(slot, openedInSlot + 1);
-            log.push({ ts: entry.ts, coin: entry.coin, side: 'buy', price: entry.price, size: pos.size, volume: entry.volume });
-          }
-        }
-      }
+    if (positions.length < MAX_POSITIONS && eligible(tr, held)) {
+      const budget = Math.min(TRADE_UNIT, cash - fee(TRADE_UNIT * tr.price));
+      if (budget <= 0) continue;
+      const size = budget / tr.price;
+      const cost = size * tr.price;
+      if (cost + fee(cost) > cash) continue;
+      cash -= cost + fee(cost);
+      positions.push({ coin: tr.coin, entryPrice: tr.price, size, entryTs: tr.ts, slot: slotOf(tr.ts) });
+      held.add(tr.coin);
+      orders.push(JSON.stringify({ coin: tr.coin, action: 'open', ts: tr.ts, price: tr.price, size }));
     }
   }
 
-  for (const pos of open) {
-    const last = trades.filter((t) => t.coin === pos.coin).pop();
-    const price = last ? last.price : pos.entryPrice;
-    const result = closePosition(pos, price, last ? last.ts : pos.openedAt + MAX_HOLD_MS, log);
-    closed.push(result);
-    cash += result.net;
+  for (const p of positions) {
+    const last = trades[trades.length - 1];
+    const exitPrice = last ? last.price : p.entryPrice;
+    const proceeds = p.size * exitPrice;
+    cash += proceeds - fee(proceeds);
+    orders.push(JSON.stringify({ coin: p.coin, action: 'close', ts: last ? last.ts : p.entryTs, price: exitPrice, reason: 'eod' }));
   }
 
-  const summary = {
-    startCapital: START_CAPITAL,
-    finalCash: Number(cash.toFixed(6)),
-    netPnl: Number((cash - START_CAPITAL).toFixed(6)),
-    tradesOpened: log.filter((t) => t.side === 'buy').length,
-    tradesClosed: log.filter((t) => t.side === 'sell').length,
-    closed,
-    digest: createHash('sha256').update(JSON.stringify(closed)).digest('hex')
-  };
-
-  writeFileSync(outputPath, JSON.stringify(summary, null, 2) + '\n');
+  writeFileSync(output, orders.join('\n') + '\n');
+  const digest = createHash('sha256').update(String(cash)).digest('hex');
+  process.stdout.write(`net_pnl_sol=${cash - START_CAPITAL}\nfinal_equity=${cash}\nslots=${slots.size}\norders=${orders.length}\nsha256=${digest}\n`);
 }
 
 const args = process.argv.slice(2);
 const inputIdx = args.indexOf('--input');
 const outputIdx = args.indexOf('--output');
-const inputPath = inputIdx !== -1 ? args[inputIdx + 1] : 'trades.jsonl';
-const outputPath = outputIdx !== -1 ? args[outputIdx + 1] : 'trades_out.jsonl';
-
-run(inputPath, outputPath);
+const input = inputIdx >= 0 ? args[inputIdx + 1] : 'trades.jsonl';
+const output = outputIdx >= 0 ? args[outputIdx + 1] : 'trades_out.jsonl';
+run(input, output);
