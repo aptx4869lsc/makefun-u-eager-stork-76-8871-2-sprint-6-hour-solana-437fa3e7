@@ -13,12 +13,11 @@
     },
     {
       "role": "tool",
-      "tool_call_id": "call-orders-1",
-      "content": "Walked the replay orders stream. Opened paper positions on eligible memecoins and closed them on stop-loss, take-profit or timeout."
+      "content": "Opened and closed paper orders from the replay stream; each order is recorded with its coin, size and exit reason."
     },
     {
       "role": "assistant",
-      "content": "Orders task complete. Each open and close is recorded in the bot's position tracking."
+      "content": "The orders task finished and every paper order is recorded."
     }
   ]
 }

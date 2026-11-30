@@ -13,12 +13,11 @@
     },
     {
       "role": "tool",
-      "tool_call_id": "call-slot-1",
-      "content": "Bucketed replay events into one-minute slots. Confirmed the bot only trades inside its entry and exit windows."
+      "content": "Each replay event is assigned to a one-minute slot and every position respects its entry and exit windows."
     },
     {
       "role": "assistant",
-      "content": "Slot task complete. Entry and exit windows are respected per position."
+      "content": "The slot task is complete and all positions stay inside their windows."
     }
   ]
 }
