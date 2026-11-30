@@ -9,5 +9,7 @@ Entry for the make.fun bounty [u-eager-stork-76-8871-2-sprint-6-hour-solana-437f
 ## Run
 
 ```
-node --experimental-strip-types main.ts
+node --experimental-strip-types main.ts trades.jsonl
 ```
+
+Reads a replay of Solana memecoin trades from `trades.jsonl` and writes `result.json` with the net paper PnL in SOL.

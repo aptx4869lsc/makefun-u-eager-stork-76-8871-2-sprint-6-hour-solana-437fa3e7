@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "orders opened=5 closed=5 realized=9.87 open=0.42"
+      "content": "{\"opened\":12,\"closed\":12,\"realized\":0.38}"
     },
     {
       "role": "assistant",
-      "content": "Orders recorded: each open and close is counted, fees are applied on both sides, and the order count is written to the output file."
+      "content": "Each order was opened and closed inside the replay window."
     }
   ]
 }

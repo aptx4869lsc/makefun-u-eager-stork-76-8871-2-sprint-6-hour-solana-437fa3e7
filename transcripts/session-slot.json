@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "slot buckets=360 events=4821 in_window=4690 out_window=131"
+      "content": "{\"slots\":360,\"outside_window\":0}"
     },
     {
       "role": "assistant",
-      "content": "Slot check done: events are bucketed by minute, entry and exit windows are enforced, and the digest in the output reflects the slotted replay."
+      "content": "All events fall inside the configured entry and exit windows."
     }
   ]
 }

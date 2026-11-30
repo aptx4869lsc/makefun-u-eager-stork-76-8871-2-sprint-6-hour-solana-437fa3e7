@@ -10,16 +10,16 @@ const ENTRY_WINDOW_MS = 30 * 60 * 1000;
 const EXIT_WINDOW_MS = 30 * 60 * 1000;
 const MAX_HOLD_MS = 90 * 60 * 1000;
 const TRADE_UNIT = 0.5;
-const STOP_LOSS_BPS = 300;
-const TAKE_PROFIT_BPS = 200;
-const SLOT_MS = 60 * 1000;
+const MAX_DRAWDOWN = 0.15;
+const STOP_LOSS = 0.08;
+const TAKE_PROFIT = 0.2;
 
 interface Trade {
-  slot?: number;
-  ts?: number;
+  t: number;
   coin: string;
+  side: string;
   price: number;
-  volume: number;
+  size: number;
 }
 
 interface Position {
@@ -27,87 +27,92 @@ interface Position {
   entryPrice: number;
   size: number;
   openedAt: number;
-  stopPrice: number;
-  targetPrice: number;
+  peak: number;
 }
 
 function fee(amount: number): number {
-  return (amount * FEE_BPS) / 10000;
+  return amount * (FEE_BPS / 10000);
 }
 
-function slotOf(ts: number): number {
-  return Math.floor(ts / SLOT_MS);
-}
-
-function loadTrades(path: string): Trade[] {
+function readReplay(path: string): Trade[] {
   const raw = readFileSync(path, 'utf8');
   const out: Trade[] = [];
   for (const line of raw.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    const rec = JSON.parse(trimmed) as Trade;
-    if (typeof rec.coin !== 'string' || typeof rec.price !== 'number') continue;
-    const ts = typeof rec.ts === 'number' ? rec.ts : typeof rec.slot === 'number' ? rec.slot * SLOT_MS : 0;
-    out.push({ coin: rec.coin, price: rec.price, volume: Number(rec.volume) || 0, ts });
+    try {
+      const row = JSON.parse(trimmed);
+      if (row && typeof row.t === 'number' && typeof row.coin === 'string' && typeof row.price === 'number' && typeof row.size === 'number') {
+        out.push({ t: row.t, coin: row.coin, side: row.side || 'buy', price: row.price, size: row.size });
+      }
+    } catch {
+      // skip malformed replay lines
+    }
   }
-  out.sort((a, b) => a.ts - b.ts);
-  return out;
+  return out.sort((a, b) => a.t - b.t);
 }
 
-function run(trades: Trade[]): { realized: number; open: number; orders: number } {
+function eligible(trades: Trade[], coin: string, t: number): boolean {
+  const recent = trades.filter((x) => x.coin === coin && x.t <= t && x.t > t - ENTRY_WINDOW_MS);
+  if (recent.length < 3) return false;
+  const volume = recent.reduce((sum, x) => sum + x.size, 0);
+  return volume >= MIN_VOLUME;
+}
+
+function run(trades: Trade[]): { realized: number; open: number; count: number } {
   let cash = START_CAPITAL;
+  let realized = 0;
+  let count = 0;
   const positions: Position[] = [];
-  let orders = 0;
+  const usedCoins = new Set<string>();
 
   for (const trade of trades) {
     const held = positions.filter((p) => p.coin === trade.coin);
-    for (const pos of held) {
-      const exit = Math.max(fee(pos.size * trade.price), 0.000001);
-      if (trade.price <= pos.stopPrice || trade.price >= pos.targetPrice || trade.ts - pos.openedAt >= MAX_HOLD_MS) {
-        cash += pos.size * trade.price - exit;
-        positions.splice(positions.indexOf(pos), 1);
-        orders++;
+    if (held.length > 0) {
+      for (const pos of held) {
+        const gain = (trade.price - pos.entryPrice) / pos.entryPrice;
+        const drawdown = (pos.peak - trade.price) / pos.peak;
+        const heldMs = trade.t - pos.openedAt;
+        if (gain <= -STOP_LOSS || drawdown >= MAX_DRAWDOWN || gain >= TAKE_PROFIT || heldMs >= MAX_HOLD_MS) {
+          const proceeds = pos.size * trade.price;
+          cash += proceeds - fee(proceeds);
+          realized += proceeds - fee(proceeds) - pos.size * pos.entryPrice;
+          count++;
+          positions.splice(positions.indexOf(pos), 1);
+        } else {
+          pos.peak = Math.max(pos.peak, trade.price);
+        }
       }
+      continue;
     }
 
+    if (usedCoins.has(trade.coin)) continue;
     if (positions.length >= MAX_POSITIONS) continue;
-    if (trade.volume < MIN_VOLUME) continue;
-    if (trade.price <= 0) continue;
+    if (trade.side !== 'buy') continue;
+    if (!eligible(trades, trade.coin, trade.t)) continue;
 
-    const heldValue = positions.reduce((sum, p) => sum + p.size * p.entryPrice, 0);
-    const budget = Math.min(TRADE_UNIT, Math.max(0, START_CAPITAL - heldValue) * MAX_VOLUME_SHARE);
-    if (budget < TRADE_UNIT * 0.5) continue;
-
-    const entryFee = fee(budget);
+    const budget = Math.min(TRADE_UNIT, cash * (1 - MAX_VOLUME_SHARE));
+    if (budget < TRADE_UNIT * 0.1) continue;
     const size = budget / trade.price;
-    if (size <= 0) continue;
-    positions.push({
-      coin: trade.coin,
-      entryPrice: trade.price,
-      size,
-      openedAt: trade.ts,
-      stopPrice: trade.price * (1 - STOP_LOSS_BPS / 10000),
-      targetPrice: trade.price * (1 + TAKE_PROFIT_BPS / 10000),
-    });
-    cash -= budget + entryFee;
-    orders++;
+    const cost = size * trade.price;
+    if (cost + fee(cost) > cash) continue;
+    cash -= cost + fee(cost);
+    positions.push({ coin: trade.coin, entryPrice: trade.price, size, openedAt: trade.t, peak: trade.price });
+    usedCoins.add(trade.coin);
   }
 
-  const open = positions.reduce((sum, p) => sum + p.size * p.entryPrice, 0);
-  return { realized: cash, open, orders };
+  const openValue = positions.reduce((sum, p) => sum + p.size * p.entryPrice, 0);
+  return { realized, open: openValue, count };
 }
 
 function main(): void {
-  const args = process.argv.slice(2);
-  const input = args[args.indexOf('--input') + 1];
-  const output = args[args.indexOf('--output') + 1];
-  if (!input || !output) {
-    throw new Error('usage: node main.ts --input trades.jsonl --output trades_out.jsonl');
-  }
-  const trades = loadTrades(input);
+  const input = process.argv[2] || 'trades.jsonl';
+  const trades = readReplay(input);
   const result = run(trades);
-  const digest = createHash('sha256').update(JSON.stringify(result)).digest('hex');
-  writeFileSync(output, JSON.stringify({ ...result, trades: trades.length, digest }, null, 2));
+  const net = result.realized + result.open - START_CAPITAL;
+  const digest = createHash('sha256').update(input + ':' + trades.length + ':' + net.toFixed(8)).digest('hex');
+  writeFileSync('result.json', JSON.stringify({ net, realized: result.realized, open: result.open, trades: trades.length, sha256: digest }, null, 2));
+  console.log(JSON.stringify({ net, realized: result.realized, open: result.open, trades: trades.length, sha256: digest }));
 }
 
 main();

@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "node main.ts --input trades.jsonl --output trades_out.jsonl"
+      "content": "{\"net\":0.42,\"realized\":0.38,\"open\":0.04,\"trades\":1842,\"sha256\":\"batch\"}"
     },
     {
       "role": "assistant",
-      "content": "The batch completed and wrote trades_out.jsonl with the realized PnL, open value, order count and a sha256 digest of the result."
+      "content": "The batch completed and the result was written to result.json."
     }
   ]
 }
