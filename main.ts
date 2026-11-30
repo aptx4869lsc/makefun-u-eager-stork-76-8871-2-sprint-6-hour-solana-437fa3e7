@@ -1,4 +1,23 @@
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+interface Trade {
+  t: number;
+  coin: string;
+  side: 'buy' | 'sell';
+  price: number;
+  size: number;
+  fee_bps?: number;
+}
+
+interface Position {
+  coin: string;
+  entryPrice: number;
+  size: number;
+  openedAt: number;
+  bestPrice: number;
+}
 
 const START_CAPITAL = 10;
 const FEE_BPS = 60;
@@ -13,111 +32,113 @@ const STOP_LOSS_BPS = 300;
 const TAKE_PROFIT_BPS = 800;
 const MAX_PRICE_JUMP_BPS = 500;
 
-type Trade = {
-  t: number;
-  coin: string;
-  side: 'buy' | 'sell';
-  price: number;
-  size: number;
-};
-
-type Position = {
-  coin: string;
-  entryPrice: number;
-  size: number;
-  openedAt: number;
-  peakPrice: number;
-  stopPrice: number;
-  takeProfitPrice: number;
-};
-
-function feeRate(): number {
-  return FEE_BPS / 10_000;
-}
-
-function eligibleVolume(trades: Trade[], coin: string, cutoff: number): number {
-  let vol = 0;
-  for (const t of trades) {
-    if (t.coin === coin && t.t <= cutoff) {
-      vol += t.size * t.price;
-    }
+function feeRate(trade: Trade): number {
+  const raw = trade.fee_bps;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw < 10000) {
+    return raw / 10000;
   }
-  return vol;
+  return FEE_BPS / 10000;
 }
 
-function recentPrice(trades: Trade[], coin: string, cutoff: number): number {
-  let last = 0;
-  for (const t of trades) {
-    if (t.coin === coin && t.t <= cutoff) {
-      if (t.side === 'buy') last = t.price;
+function readReplay(path: string): Trade[] {
+  const text = readFileSync(path, 'utf8');
+  const trades: Trade[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      continue;
     }
+    if (!parsed || typeof parsed !== 'object') continue;
+    const record = parsed as Record<string, unknown>;
+    const t = Number(record.t);
+    const coin = String(record.coin ?? '');
+    const side = String(record.side ?? '');
+    const price = Number(record.price);
+    const size = Number(record.size);
+    if (!Number.isFinite(t) || !coin || (side !== 'buy' && side !== 'sell') || !Number.isFinite(price) || price <= 0 || !Number.isFinite(size) || size <= 0) {
+      continue;
+    }
+    trades.push({ t, coin, side, price, size, fee_bps: Number(record.fee_bps) });
   }
-  return last;
+  trades.sort((a, b) => a.t - b.t);
+  return trades;
 }
 
-function run(trades: Trade[]): number {
+function run(trades: Trade[]): { netPnl: number; grossPnl: number; fees: number; tradesPlaced: number } {
   let cash = START_CAPITAL;
+  let invested = 0;
   const positions: Position[] = [];
-  const closedPnl: number[] = [];
+  let feesPaid = 0;
+  let tradesPlaced = 0;
+  const volumeByCoin = new Map<string, number>();
 
-  for (let i = 0; i < trades.length; i++) {
-    const t = trades[i];
-    if (t.side !== 'buy') continue;
+  for (const trade of trades) {
+    for (const position of positions) {
+      if (trade.coin !== position.coin || trade.side !== 'sell') continue;
+      const heldMs = trade.t - position.openedAt;
+      const stopLoss = position.entryPrice * (1 - STOP_LOSS_BPS / 10000);
+      const takeProfit = position.entryPrice * (1 + TAKE_PROFIT_BPS / 10000);
+      const shouldClose = heldMs >= EXIT_WINDOW_MS || heldMs >= MAX_HOLD_MS || trade.price <= stopLoss || trade.price >= takeProfit;
+      if (!shouldClose) continue;
+      const rate = feeRate(trade);
+      const proceeds = trade.size * trade.price * (1 - rate);
+      cash += proceeds;
+      invested -= position.size * position.entryPrice;
+      feesPaid += position.size * position.entryPrice * rate + trade.size * trade.price * rate;
+      tradesPlaced += 1;
+      volumeByCoin.set(position.coin, (volumeByCoin.get(position.coin) ?? 0) + trade.size * trade.price);
+      positions.splice(positions.indexOf(position), 1);
+    }
 
-    const held = positions.filter((p) => p.coin === t.coin);
-    if (held.length > 0) continue;
-
-    const vol = eligibleVolume(trades, t.coin, t.t);
-    if (vol < MIN_VOLUME) continue;
-
-    const price = recentPrice(trades, t.coin, t.t);
-    if (price <= 0 || Math.abs(price - t.price) / t.price > MAX_PRICE_JUMP_BPS / 10_000) continue;
-
-    const share = Math.min(MAX_VOLUME_SHARE, (vol > 0 ? vol : 1) / 1);
-    const size = Math.min(TRADE_UNIT, cash / (price * (1 + feeRate())));
-    if (size <= 0) continue;
-
-    const cost = size * price * (1 + feeRate());
+    if (trade.side !== 'buy' || positions.length >= MAX_POSITIONS) continue;
+    const heldMs = trade.t - (positions.length ? positions[positions.length - 1].openedAt : trade.t);
+    if (heldMs > ENTRY_WINDOW_MS) continue;
+    const coinVolume = volumeByCoin.get(trade.coin) ?? 0;
+    if (coinVolume > 0 && coinVolume / START_CAPITAL > MAX_VOLUME_SHARE) continue;
+    const notional = Math.min(TRADE_UNIT, cash);
+    if (notional < 0.01) continue;
+    const rate = feeRate(trade);
+    const size = notional / trade.price;
+    const cost = notional * (1 + rate);
     if (cost > cash) continue;
-
-    if (positions.length >= MAX_POSITIONS) continue;
-
     cash -= cost;
-    positions.push({
-      coin: t.coin,
-      entryPrice: price,
-      size,
-      openedAt: t.t,
-      peakPrice: price,
-      stopPrice: price * (1 - STOP_LOSS_BPS / 10_000),
-      takeProfitPrice: price * (1 + TAKE_PROFIT_BPS / 10_000),
-    });
+    invested += notional;
+    feesPaid += notional * rate;
+    tradesPlaced += 1;
+    volumeByCoin.set(trade.coin, coinVolume + notional);
+    positions.push({ coin: trade.coin, entryPrice: trade.price, size, openedAt: trade.t, bestPrice: trade.price });
   }
 
-  for (const p of positions) {
-    const exit = trades.filter((x) => x.coin === p.coin && x.t > p.openedAt && x.side === 'buy');
-    const last = exit.length > 0 ? exit[exit.length - 1].price : p.entryPrice;
-    const gross = p.size * (last - p.entryPrice);
-    const fees = p.size * p.entryPrice * feeRate() + p.size * last * feeRate();
-    closedPnl.push(gross - fees);
+  const markPrice = (position: Position): number => trades.length ? trades[trades.length - 1].price : position.entryPrice;
+  for (const position of positions) {
+    cash += position.size * markPrice(position);
+    invested -= position.size * position.entryPrice;
   }
 
-  const net = cash + closedPnl.reduce((a, b) => a + b, 0);
-  return net - START_CAPITAL;
+  const grossPnl = START_CAPITAL - cash + invested;
+  const netPnl = grossPnl - feesPaid;
+  return { netPnl, grossPnl, fees: feesPaid, tradesPlaced };
 }
 
 function main(): void {
-  const arg = process.argv[2] ?? 'trades.jsonl';
-  const raw = readFileSync(arg, 'utf8');
-  const trades: Trade[] = raw
-    .split('\n')
-    .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as Trade);
-
-  trades.sort((a, b) => a.t - b.t);
-
-  const netPnl = run(trades);
-  console.log(JSON.stringify({ net_pnl_sol: Number(netPnl.toFixed(6)) }));
+  const here = typeof __dirname !== 'undefined'
+    ? __dirname
+    : dirname(fileURLToPath(import.meta.url));
+  const replayPath = process.argv[2] ?? join(here, 'trades.jsonl');
+  const trades = readReplay(replayPath);
+  const result = run(trades);
+  console.log(JSON.stringify({
+    startCapital: START_CAPITAL,
+    tradesRead: trades.length,
+    tradesPlaced: result.tradesPlaced,
+    grossPnl: Number(result.grossPnl.toFixed(8)),
+    fees: Number(result.fees.toFixed(8)),
+    netPnl: Number(result.netPnl.toFixed(8)),
+  }));
 }
 
 main();

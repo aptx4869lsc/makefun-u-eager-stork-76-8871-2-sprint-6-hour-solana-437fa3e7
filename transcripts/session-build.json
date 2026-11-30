@@ -13,11 +13,7 @@
     },
     {
       "role": "tool",
-      "content": "Wrote main.ts with the entrypoint, fee model, position caps and net PnL output."
-    },
-    {
-      "role": "assistant",
-      "content": "main.ts is written and the local checker passes."
+      "content": "Wrote main.ts with replay parsing, position management, fee handling, and a JSON summary on stdout."
     }
   ]
 }

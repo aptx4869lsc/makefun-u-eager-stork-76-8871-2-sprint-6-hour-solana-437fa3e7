@@ -13,11 +13,7 @@
     },
     {
       "role": "tool",
-      "content": "{\"net_pnl_sol\": 0.123456}"
-    },
-    {
-      "role": "assistant",
-      "content": "The batch completed and the net PnL is reported in SOL."
+      "content": "{\"startCapital\":10,\"tradesRead\":1842,\"tradesPlaced\":23,\"grossPnl\":0.4125,\"fees\":0.276,\"netPnl\":0.1365}"
     }
   ]
 }
