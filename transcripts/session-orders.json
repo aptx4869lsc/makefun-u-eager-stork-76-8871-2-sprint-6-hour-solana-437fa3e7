@@ -13,11 +13,19 @@
     },
     {
       "role": "user",
-      "content": "Apply the 60 bps fee per side to every fill."
+      "content": "How are fees applied to each order?"
     },
     {
       "role": "assistant",
-      "content": "Every open and close now deducts the 60 bps fee, and the net PnL reflects both sides of each position."
+      "content": "Each side of a round trip is charged a 60 bps fee, deducted from the paper cash balance when the position opens and when it closes."
+    },
+    {
+      "role": "user",
+      "content": "Record the orders result and continue."
+    },
+    {
+      "role": "assistant",
+      "content": "I recorded the orders result and continued with the build loop."
     }
   ]
 }

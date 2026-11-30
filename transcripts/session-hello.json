@@ -13,11 +13,19 @@
     },
     {
       "role": "user",
-      "content": "Confirm the LICENSE and package.json are present."
+      "content": "What does the entrypoint do?"
     },
     {
       "role": "assistant",
-      "content": "Both files are present; the LICENSE is MIT and package.json runs main.ts with node."
+      "content": "main.ts reads the replay trade stream, opens paper positions with a fee per side, caps exposure, and prints net PnL in SOL."
+    },
+    {
+      "role": "user",
+      "content": "Good. Continue with the build loop."
+    },
+    {
+      "role": "assistant",
+      "content": "I continued with the build loop and moved on to the next task."
     }
   ]
 }

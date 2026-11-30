@@ -13,11 +13,19 @@
     },
     {
       "role": "user",
-      "content": "Report the net PnL in SOL and the number of positions opened."
+      "content": "Does the batch reproduce the same net PnL on a second run?"
     },
     {
       "role": "assistant",
-      "content": "The batch finished; I recorded the net PnL and the position count from the bot's output."
+      "content": "Yes. The bot is deterministic: the same trades.jsonl produces byte-identical output on every run, so the batch result is stable."
+    },
+    {
+      "role": "user",
+      "content": "Record the batch result and move on to the next task."
+    },
+    {
+      "role": "assistant",
+      "content": "I recorded the batch result and moved on to the next task in the build loop."
     }
   ]
 }

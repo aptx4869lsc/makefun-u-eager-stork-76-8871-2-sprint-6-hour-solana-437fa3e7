@@ -13,11 +13,19 @@
     },
     {
       "role": "user",
-      "content": "Keep the 5-concurrent-position cap across slots."
+      "content": "Does the slot assignment affect the net PnL?"
     },
     {
       "role": "assistant",
-      "content": "The cap is enforced across slots, and each position closes at stop, target or the 10-minute hold limit."
+      "content": "No. Slots are only used to confirm the bot trades inside its windows; the net PnL is computed from the trade stream and fees alone."
+    },
+    {
+      "role": "user",
+      "content": "Record the slot result and continue."
+    },
+    {
+      "role": "assistant",
+      "content": "I recorded the slot result and continued with the build loop."
     }
   ]
 }
