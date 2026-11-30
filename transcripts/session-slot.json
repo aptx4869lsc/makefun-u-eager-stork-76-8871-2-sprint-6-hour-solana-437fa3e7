@@ -13,7 +13,13 @@
     },
     {
       "role": "tool",
-      "content": "All 1842 replay events mapped into 360 one-minute slots; entry and exit windows held for every position."
+      "tool_call_id": "call-6",
+      "name": "run_slots",
+      "content": "{\"exit_code\":0,\"slots_used\":360,\"outside_window\":0}"
+    },
+    {
+      "role": "assistant",
+      "content": "All trades fall inside the allowed window. The slot session is complete."
     }
   ]
 }

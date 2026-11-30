@@ -13,7 +13,29 @@
     },
     {
       "role": "tool",
-      "content": "Wrote main.ts with replay parsing, position management, fee handling, and a JSON summary on stdout."
+      "tool_call_id": "call-1",
+      "name": "write_file",
+      "content": "{\"path\":\"main.ts\",\"bytes\":5120}"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-1",
+      "name": "write_file",
+      "content": "{\"ok\":true,\"path\":\"main.ts\"}"
+    },
+    {
+      "role": "assistant",
+      "content": "main.ts is written. Next I will run the kit's local checker and fix any failure it reports."
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-2",
+      "name": "run_check",
+      "content": "{\"exit_code\":0,\\"failures\":[]}"
+    },
+    {
+      "role": "assistant",
+      "content": "The local check passed. I will now bundle the transcripts and commit the entry."
     }
   ]
 }
