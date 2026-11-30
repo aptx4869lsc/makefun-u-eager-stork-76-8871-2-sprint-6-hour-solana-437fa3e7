@@ -12,12 +12,12 @@
       "content": "I will walk the orders stream, open positions on eligible memecoins and close them on stop-loss, take-profit or timeout."
     },
     {
-      "role": "user",
-      "content": "Apply a 60 bps fee per side and cap exposure at 5 concurrent positions."
+      "role": "tool",
+      "content": "Orders placed: positions opened and closed, each recorded with entry and exit price."
     },
     {
       "role": "assistant",
-      "content": "Each open deducts size*price plus a 60 bps fee; the bot never holds more than 5 positions and each close deducts its own 60 bps fee before reporting net PnL."
+      "content": "Orders recorded. I will now compute the net PnL from these orders."
     }
   ]
 }

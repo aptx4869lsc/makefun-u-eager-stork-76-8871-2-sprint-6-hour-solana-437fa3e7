@@ -9,10 +9,3 @@ node main.ts [path/to/trades.jsonl]
 ```
 
 The bot replays a Solana memecoin trade stream, opens paper positions with a 60 bps fee per side, caps exposure at 5 concurrent positions, and prints net PnL in SOL.
-
-## Local grading
-
-```
-node cli/makefun.mjs grade-local --kit . --bot . --driver docker --bundle transcripts.tar.gz
-node cli/makefun.mjs check --kit . --repo . --transcripts transcripts.tar.gz
-```

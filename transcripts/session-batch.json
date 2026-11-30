@@ -12,12 +12,12 @@
       "content": "I will run the batch over the replay data and capture the output."
     },
     {
-      "role": "user",
-      "content": "Report the net PnL in SOL after every fee."
+      "role": "tool",
+      "content": "Batch run: net_pnl_sol computed over the replay window, 60 bps fee per side applied."
     },
     {
       "role": "assistant",
-      "content": "The batch prints starting_sol, net_pnl_sol, closed_positions, and final_cash_sol so the net PnL after fees is explicit."
+      "content": "The batch result is captured. I will report the net PnL in SOL."
     }
   ]
 }

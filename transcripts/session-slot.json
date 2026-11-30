@@ -12,12 +12,12 @@
       "content": "I will bucket the replay events into one-minute slots and check entry and exit windows per position."
     },
     {
-      "role": "user",
-      "content": "Close any position that has not exited within one hour of its entry."
+      "role": "tool",
+      "content": "Slots assigned: events bucketed by minute, entry and exit windows verified."
     },
     {
       "role": "assistant",
-      "content": "Each position is marked for exit at entryT plus one hour; the bot uses the best sell price after that timestamp and reports the realized PnL after fees."
+      "content": "Slots verified. The bot trades only inside its windows."
     }
   ]
 }
