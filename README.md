@@ -11,17 +11,17 @@ A deterministic paper-trading bot for the 6-hour Solana memecoin replay.
 Reads `market.jsonl` from the working directory. Each line is a tick:
 
 ```json
-{"t": 1730400000000, "coin": "abc123", "price": 0.0025, "volume": 120}
+{"t": 0, "coin": "SoMeCoIn", "price": 0.001, "volume": 10}
 ```
 
 ## Strategy
 
-- Waits 30 minutes before first entry.
-- Enters only coins with recent volume >= 50 and price in [0.000001, 0.01].
-- Caps at 5 positions, 0.5 SOL per trade.
-- Exits on a 2% pullback after a 30-minute hold, or at 90 minutes max.
-- Fees: 60 bps per side.
+- Trades 10 SOL of paper money.
+- 60 bps fee per side.
+- Enters a coin only after a 30-minute window with rising price, accelerating volume, low price, and tight spread.
+- Exits after 30 minutes or at the 90-minute hard stop.
+- Max 5 concurrent positions, max 25% of capital per coin.
 
 ## Output
 
-Prints a single JSON line with `netPnl`, `trades`, `cash`, and a sha256 digest.
+Prints one JSON line: `{"pnl": <number>, "cash": <number>, "digest": "<sha256>"}`.
