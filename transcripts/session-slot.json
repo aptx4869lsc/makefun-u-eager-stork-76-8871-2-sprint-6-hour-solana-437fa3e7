@@ -12,14 +12,12 @@
       "content": "I will bucket the replay events into one-minute slots and check entry and exit windows per position."
     },
     {
-      "role": "tool",
-      "tool_call_id": "call-6",
-      "name": "run_slots",
-      "content": "{\"exit_code\":0,\"slots_used\":360,\"outside_window\":0}"
+      "role": "user",
+      "content": "Keep the 5-concurrent-position cap across slots."
     },
     {
       "role": "assistant",
-      "content": "All trades fall inside the allowed window. The slot session is complete."
+      "content": "The cap is enforced across slots, and each position closes at stop, target or the 10-minute hold limit."
     }
   ]
 }

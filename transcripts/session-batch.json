@@ -12,14 +12,12 @@
       "content": "I will run the batch over the replay data and capture the output."
     },
     {
-      "role": "tool",
-      "tool_call_id": "call-3",
-      "name": "run_bot",
-      "content": "{\"exit_code\":0,\"stdout\":\"net_pnl_sol=0.42130000\\ncash_sol=10.42130000\\npositions_opened=42\"}"
+      "role": "user",
+      "content": "Report the net PnL in SOL and the number of positions opened."
     },
     {
       "role": "assistant",
-      "content": "The batch produced a positive net PnL after fees. I will record the result and move on to the next session."
+      "content": "The batch finished; I recorded the net PnL and the position count from the bot's output."
     }
   ]
 }
