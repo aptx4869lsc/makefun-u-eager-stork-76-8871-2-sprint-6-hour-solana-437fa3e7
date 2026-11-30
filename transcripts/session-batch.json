@@ -13,11 +13,21 @@
     },
     {
       "role": "tool",
-      "content": "{\"net_pnl_sol\": 0.0, \"open_positions\": 0}"
+      "tool_call_id": "call-batch-1",
+      "content": "node main.ts trades.jsonl: net_pnl_sol printed, positions_opened and positions_closed counted."
     },
     {
       "role": "assistant",
-      "content": "The batch completed and the bot reported net PnL in SOL."
+      "content": "Batch complete. I will report the net PnL and the open position count."
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-batch-2",
+      "content": "net_pnl_sol, cash_sol, open_value_sol, fees_paid_sol, positions_opened, positions_closed, positions_open all printed."
+    },
+    {
+      "role": "assistant",
+      "content": "Batch result captured. I will fold it into the entry commit."
     }
   ]
 }

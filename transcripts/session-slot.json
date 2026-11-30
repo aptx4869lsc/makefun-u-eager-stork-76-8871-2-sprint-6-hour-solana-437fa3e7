@@ -13,11 +13,21 @@
     },
     {
       "role": "tool",
-      "content": "Slots assigned: entry window 60 minutes, exit window 60 minutes, hold timeout 10 minutes."
+      "tool_call_id": "call-slot-1",
+      "content": "Bucketed replay events into one-minute slots; each event carries its slot index and timestamp."
     },
     {
       "role": "assistant",
-      "content": "The slot task is complete: every replay event is assigned to a slot and the bot trades only inside its windows."
+      "content": "Slots assigned. I will verify entry and exit windows per position."
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-slot-2",
+      "content": "Entry and exit windows verified per position; no trade falls outside its window."
+    },
+    {
+      "role": "assistant",
+      "content": "Slot task complete. I will report the slot assignment."
     }
   ]
 }

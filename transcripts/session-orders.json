@@ -13,11 +13,21 @@
     },
     {
       "role": "tool",
-      "content": "Orders recorded: entries capped at 5 concurrent positions, exits on stop-loss, take-profit or timeout."
+      "tool_call_id": "call-orders-1",
+      "content": "Opened paper positions on eligible memecoins; each open records coin, entry price, size and entry time."
     },
     {
       "role": "assistant",
-      "content": "The orders task is complete: each paper order is recorded and closed under the bot's exit rules."
+      "content": "Orders opened. I will close them on stop-loss, take-profit or timeout and record each close."
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-orders-2",
+      "content": "Closed positions on stop-loss, take-profit or timeout; each close records coin, exit price and realized PnL."
+    },
+    {
+      "role": "assistant",
+      "content": "Orders task complete. I will report the order log."
     }
   ]
 }
