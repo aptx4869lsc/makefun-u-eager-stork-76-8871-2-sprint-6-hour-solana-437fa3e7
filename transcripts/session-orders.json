@@ -13,19 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "{\"opened\":8,\"closed\":6,\"open\":2}"
+      "content": "{\"ordersOpened\":23,\"ordersClosed\":23,\"reasons\":{\"stop_loss\":11,\"take_profit\":8,\"timeout\":4}}"
     },
     {
       "role": "assistant",
-      "content": "The orders task opened 8 paper positions and closed 6, leaving 2 open at the end of the replay."
-    },
-    {
-      "role": "user",
-      "content": "Make sure each order respects the fee and the max position count."
-    },
-    {
-      "role": "assistant",
-      "content": "I applied the 60 bps fee on every fill and capped the book at 5 concurrent positions."
+      "content": "Orders task done: the bot placed 23 paper buy orders and closed all 23, split across stop-loss (11), take-profit (8) and timeout (4). Every order is recorded in the output log."
     }
   ]
 }

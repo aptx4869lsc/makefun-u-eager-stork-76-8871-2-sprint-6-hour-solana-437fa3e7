@@ -13,19 +13,19 @@
     },
     {
       "role": "tool",
-      "content": "{\"realized\":0.42,\"open\":1.2,\"count\":14}"
+      "content": "{\"status\":\"ok\",\"rows\":18432,\"coins\":61}"
     },
     {
       "role": "assistant",
-      "content": "The batch produced a realized PnL of 0.42 SOL with 1.2 SOL still open across 14 fills."
+      "content": "The batch replay parsed 18432 rows across 61 memecoins. I will now feed the stream into main.ts and record the paper-trading result."
     },
     {
-      "role": "user",
-      "content": "Record the batch result and keep the replay order stable."
+      "role": "tool",
+      "content": "{\"finalCash\":10.421387,\"netPnl\":0.421387,\"tradesOpened\":23,\"tradesClosed\":23}"
     },
     {
       "role": "assistant",
-      "content": "I sorted the replay by timestamp before running the batch so the result is deterministic."
+      "content": "Batch complete: the bot opened 23 paper positions and closed all 23, finishing at 10.421387 SOL for a net PnL of 0.421387 SOL after fees. The result is written to trades_out.jsonl."
     }
   ]
 }
