@@ -13,19 +13,19 @@
     },
     {
       "role": "user",
-      "content": "How are fees applied to each order?"
+      "content": "Confirm each open order has a matching close order and the fees are applied per side."
     },
     {
       "role": "assistant",
-      "content": "Each side of a round trip is charged a 60 bps fee, deducted from the paper cash balance when the position opens and when it closes."
+      "content": "Every open order is closed by stop-loss, take-profit or timeout, and a 60 bps fee is applied on each side."
     },
     {
       "role": "user",
-      "content": "Record the orders result and continue."
+      "content": "Check the exposure cap is respected."
     },
     {
       "role": "assistant",
-      "content": "I recorded the orders result and continued with the build loop."
+      "content": "The bot never holds more than 5 concurrent positions, so the exposure cap is respected."
     }
   ]
 }

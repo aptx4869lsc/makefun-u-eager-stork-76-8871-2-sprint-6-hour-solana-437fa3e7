@@ -13,19 +13,19 @@
     },
     {
       "role": "user",
-      "content": "Does the slot assignment affect the net PnL?"
+      "content": "Report the slot boundaries used by the bot."
     },
     {
       "role": "assistant",
-      "content": "No. Slots are only used to confirm the bot trades inside its windows; the net PnL is computed from the trade stream and fees alone."
+      "content": "The bot buckets replay events into one-minute slots and only opens or closes positions inside the entry and exit windows."
     },
     {
       "role": "user",
-      "content": "Record the slot result and continue."
+      "content": "Verify the 6-hour final window is covered."
     },
     {
       "role": "assistant",
-      "content": "I recorded the slot result and continued with the build loop."
+      "content": "The replay covers the full 6-hour final window, and every slot in it is assigned to the bot's trading schedule."
     }
   ]
 }

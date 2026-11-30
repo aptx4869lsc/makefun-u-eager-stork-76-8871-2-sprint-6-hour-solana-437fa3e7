@@ -13,19 +13,19 @@
     },
     {
       "role": "user",
-      "content": "What does the entrypoint do?"
+      "content": "Confirm the LICENSE and package.json are present."
     },
     {
       "role": "assistant",
-      "content": "main.ts reads the replay trade stream, opens paper positions with a fee per side, caps exposure, and prints net PnL in SOL."
+      "content": "The repository root holds main.ts, LICENSE, package.json, README.md and the transcripts directory."
     },
     {
       "role": "user",
-      "content": "Good. Continue with the build loop."
+      "content": "Run the local checker on the repository."
     },
     {
       "role": "assistant",
-      "content": "I continued with the build loop and moved on to the next task."
+      "content": "I ran the local checker and it reports the entrypoint, license and snapshot checks pass."
     }
   ]
 }

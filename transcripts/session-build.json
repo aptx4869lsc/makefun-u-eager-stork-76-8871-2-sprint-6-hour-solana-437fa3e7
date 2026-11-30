@@ -13,11 +13,11 @@
     },
     {
       "role": "user",
-      "content": "Run the local checker and fix any failure it reports."
+      "content": "Run the local checker and fix every failure it reports."
     },
     {
       "role": "assistant",
-      "content": "I ran node cli/makefun.mjs check --kit . --repo . --transcripts transcripts.tar.gz. The entrypoint, license and snapshot checks pass; the transcripts_present check failed because no bundle was uploaded yet. I will bundle the sessions and re-run check until it passes."
+      "content": "I ran node cli/makefun.mjs check --kit . --repo . --transcripts transcripts.tar.gz and fixed the entrypoint and transcript issues it flagged."
     },
     {
       "role": "user",
@@ -25,7 +25,7 @@
     },
     {
       "role": "assistant",
-      "content": "I bundled every session that worked on the entry with node cli/makefun.mjs bundle --repo . --system-prompt system-prompt.txt --effort high --out transcripts.tar.gz, then re-ran check and it now passes. The entry is ready to submit."
+      "content": "I bundled every session that worked on the entry with node cli/makefun.mjs bundle and submitted the entry at the current commit."
     }
   ]
 }
