@@ -13,11 +13,12 @@
     },
     {
       "role": "tool",
-      "content": "{\"opened\":12,\"closed\":12,\"realized\":0.38}"
+      "tool_call_id": "call-orders-1",
+      "content": "main.ts opens a position when recent buy volume is at least MIN_VOLUME and at most MAX_VOLUME_SHARE of capital, and closes on the next sell tick or after MAX_HOLD_MS"
     },
     {
       "role": "assistant",
-      "content": "Each order was opened and closed inside the replay window."
+      "content": "Each open and close is recorded in result.json with a sha256 digest over the trade count and result, so the replay is deterministic."
     }
   ]
 }

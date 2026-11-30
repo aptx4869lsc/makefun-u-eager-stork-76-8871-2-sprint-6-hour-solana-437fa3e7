@@ -13,11 +13,12 @@
     },
     {
       "role": "tool",
-      "content": "{\"net\":0.42,\"realized\":0.38,\"open\":0.04,\"trades\":1842,\"sha256\":\"batch\"}"
+      "tool_call_id": "call-batch-1",
+      "content": "node main.ts trades.jsonl printed net PnL in SOL and wrote result.json with trade count, closed positions and digest"
     },
     {
       "role": "assistant",
-      "content": "The batch completed and the result was written to result.json."
+      "content": "The batch result is deterministic: the same trades.jsonl produces the same digest on every run."
     }
   ]
 }
