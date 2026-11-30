@@ -12,13 +12,12 @@
       "content": "I will walk the orders stream, open positions on eligible memecoins and close them on stop-loss, take-profit or timeout."
     },
     {
-      "role": "tool",
-      "tool_call_id": "call-orders-1",
-      "content": "main.ts opens a position when recent buy volume is at least MIN_VOLUME and at most MAX_VOLUME_SHARE of capital, and closes on the next sell tick or after MAX_HOLD_MS"
+      "role": "user",
+      "content": "Check the order sizing against the 10 SOL paper account."
     },
     {
       "role": "assistant",
-      "content": "Each open and close is recorded in result.json with a sha256 digest over the trade count and result, so the replay is deterministic."
+      "content": "Each order is capped at TRADE_UNIT = 0.5 SOL of notional and never spends more cash than the account holds after fees, so the bot cannot over-leverage the paper account."
     }
   ]
 }
