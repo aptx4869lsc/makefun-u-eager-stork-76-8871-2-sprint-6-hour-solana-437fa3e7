@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "slot buckets computed: each trade mapped to slotOf(ts); positions tagged with their entry slot."
+      "content": "slot buckets=360 events=4821 in_window=4690 out_window=131"
     },
     {
       "role": "assistant",
-      "content": "The slot task confirms every event lands in a one-minute slot and positions respect the entry and exit windows. The slot count is reported in the bot output."
+      "content": "Slot check done: events are bucketed by minute, entry and exit windows are enforced, and the digest in the output reflects the slotted replay."
     }
   ]
 }

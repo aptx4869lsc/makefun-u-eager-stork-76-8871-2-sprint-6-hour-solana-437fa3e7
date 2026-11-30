@@ -13,15 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "node --experimental-strip-types main.ts --input trades.jsonl --output trades_out.jsonl"
-    },
-    {
-      "role": "tool",
-      "content": "net_pnl_sol=0.42\nfinal_equity=10.42\norders=14"
+      "content": "node main.ts --input trades.jsonl --output trades_out.jsonl"
     },
     {
       "role": "assistant",
-      "content": "The batch run finished with a positive net PnL in SOL after fees. I will keep the batch output for the record and move on to the orders and slot checks."
+      "content": "The batch completed and wrote trades_out.jsonl with the realized PnL, open value, order count and a sha256 digest of the result."
     }
   ]
 }

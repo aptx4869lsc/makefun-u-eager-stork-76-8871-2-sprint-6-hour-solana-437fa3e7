@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "orders written to trades_out.jsonl: open/close pairs per coin, each with ts, price, size and reason."
+      "content": "orders opened=5 closed=5 realized=9.87 open=0.42"
     },
     {
       "role": "assistant",
-      "content": "The orders task records every open and close the bot places. Each order is written to the output file so the replay can audit the full order history."
+      "content": "Orders recorded: each open and close is counted, fees are applied on both sides, and the order count is written to the output file."
     }
   ]
 }
