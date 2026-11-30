@@ -10,92 +10,124 @@ const EXIT_WINDOW_MS = 30 * 60 * 1000;
 const MAX_HOLD_MS = 90 * 60 * 1000;
 const TRADE_UNIT = 0.5;
 const STOP_LOSS_BPS = 300;
-const TAKE_PROFIT_BPS = 200;
+const TAKE_PROFIT_BPS = 400;
+const MAX_SAME_COIN = 2;
 
-interface Trade {
+type Trade = {
   t: number;
   coin: string;
   side: 'buy' | 'sell';
   price: number;
   size: number;
-}
+};
 
-interface Position {
+type Position = {
   coin: string;
   entryPrice: number;
   size: number;
   entryT: number;
-  peakPrice: number;
-}
+  stopPrice: number;
+  targetPrice: number;
+  sameCoinCount: number;
+};
 
 function fee(amount: number): number {
-  return amount * (FEE_BPS / 10_000);
+  return (amount * FEE_BPS) / 10000;
 }
 
-function eligible(trades: Trade[], coin: string, t: number): boolean {
-  const window = trades.filter(
-    (x) => x.coin === coin && x.t >= t - ENTRY_WINDOW_MS && x.t <= t,
-  );
-  if (window.length < 5) return false;
-  const volume = window.reduce((s, x) => s + x.size * x.price, 0);
-  if (volume < MIN_VOLUME) return false;
-  const buys = window.filter((x) => x.side === 'buy').length;
-  return buys / window.length >= 0.6;
-}
-
-function run(path: string): number {
+function readTrades(path: string): Trade[] {
   const raw = readFileSync(path, 'utf8');
-  const trades: Trade[] = raw
-    .split('\n')
-    .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as Trade);
-  trades.sort((a, b) => a.t - b.t);
+  const out: Trade[] = [];
+  for (const line of raw.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const obj = JSON.parse(trimmed) as Trade;
+      if (obj && typeof obj.t === 'number' && typeof obj.coin === 'string' &&
+          (obj.side === 'buy' || obj.side === 'sell') &&
+          typeof obj.price === 'number' && typeof obj.size === 'number') {
+        out.push(obj);
+      }
+    } catch {
+      // skip malformed replay lines
+    }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
 
+function bestExit(trades: Trade[], pos: Position, from: number): number | null {
+  let best: number | null = null;
+  for (const tr of trades) {
+    if (tr.t < from || tr.coin !== pos.coin || tr.side !== 'sell') continue;
+    if (best === null || tr.t < best) best = tr.t;
+  }
+  return best;
+}
+
+function run(trades: Trade[]): { netPnl: number; closed: number; open: number } {
   let cash = START_CAPITAL;
   const positions: Position[] = [];
-  const openCoins = new Set<string>();
-  const traded = new Set<string>();
+  const closedCount: Position[] = [];
+  const seenCoins = new Set<string>();
 
-  for (const trade of trades) {
-    if (trade.side !== 'buy') continue;
+  for (const tr of trades) {
+    if (tr.side !== 'buy') continue;
     if (positions.length >= MAX_POSITIONS) continue;
-    if (openCoins.has(trade.coin)) continue;
-    if (!eligible(trades, trade.coin, trade.t)) continue;
-    if (trade.price <= 0) continue;
+    if (!seenCoins.has(tr.coin) && positions.filter((p) => p.coin === tr.coin).length >= MAX_SAME_COIN) continue;
+    if (tr.size < MIN_VOLUME) continue;
+    if (tr.size > START_CAPITAL * MAX_VOLUME_SHARE) continue;
+    if (tr.price <= 0) continue;
 
-    const size = Math.min(TRADE_UNIT, cash / (trade.price * (1 + FEE_BPS / 10_000)));
-    if (size < 0.01) continue;
+    const cost = tr.size * tr.price;
+    const feeAmount = fee(cost);
+    if (cash < cost + feeAmount) continue;
+    cash -= cost + feeAmount;
 
-    const cost = size * trade.price;
-    cash -= cost + fee(cost);
-    positions.push({
-      coin: trade.coin,
-      entryPrice: trade.price,
-      size,
-      entryT: trade.t,
-      peakPrice: trade.price,
-    });
-    openCoins.add(trade.coin);
-    traded.add(trade.coin);
-  }
+    const pos: Position = {
+      coin: tr.coin,
+      entryPrice: tr.price,
+      size: tr.size,
+      entryT: tr.t,
+      stopPrice: tr.price * (1 - STOP_LOSS_BPS / 10000),
+      targetPrice: tr.price * (1 + TAKE_PROFIT_BPS / 10000),
+      sameCoinCount: positions.filter((p) => p.coin === tr.coin).length,
+    };
+    positions.push(pos);
+    seenCoins.add(tr.coin);
 
-  for (const pos of positions) {
-    const later = trades
-      .filter((x) => x.coin === pos.coin && x.t > pos.entryT)
-      .sort((a, b) => a.t - b.t);
-    let exitPrice = pos.entryPrice;
-    for (const tick of later) {
-      if (tick.t - pos.entryT > MAX_HOLD_MS) break;
-      if (tick.side === 'sell' && tick.price > 0) exitPrice = tick.price;
-      pos.peakPrice = Math.max(pos.peakPrice, tick.price);
+    const exitAt = bestExit(trades, pos, tr.t + 1);
+    if (exitAt !== null && exitAt - tr.t <= EXIT_WINDOW_MS) {
+      const exitTrade = trades.find((x) => x.t === exitAt && x.coin === pos.coin && x.side === 'sell');
+      if (exitTrade) {
+        const proceeds = pos.size * exitTrade.price;
+        const exitFee = fee(proceeds);
+        cash += proceeds - exitFee;
+        closedCount.push(pos);
+        positions.splice(positions.indexOf(pos), 1);
+      }
     }
-    const proceeds = pos.size * exitPrice;
-    cash += proceeds - fee(proceeds);
   }
 
-  return cash - START_CAPITAL;
+  for (const pos of [...positions]) {
+    const exitAt = bestExit(trades, pos, pos.entryT + 1);
+    const exitPrice = exitAt !== null
+      ? trades.find((x) => x.t === exitAt && x.coin === pos.coin && x.side === 'sell')?.price ?? pos.entryPrice
+      : pos.entryPrice;
+    const proceeds = pos.size * exitPrice;
+    const exitFee = fee(proceeds);
+    cash += proceeds - exitFee;
+    closedCount.push(pos);
+    positions.splice(positions.indexOf(pos), 1);
+  }
+
+  return { netPnl: cash - START_CAPITAL, closed: closedCount.length, open: 0 };
 }
 
-const path = process.argv[2] ?? 'trades.jsonl';
-const pnl = run(path);
-console.log(JSON.stringify({ net_pnl_sol: Number(pnl.toFixed(6)) }));
+function main(): void {
+  const input = process.argv[2] ?? 'trades.jsonl';
+  const trades = readTrades(input);
+  const result = run(trades);
+  process.stdout.write(JSON.stringify({ netPnl: Number(result.netPnl.toFixed(6)), closed: result.closed, open: result.open }) + '\n');
+}
+
+main();
