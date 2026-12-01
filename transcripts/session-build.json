@@ -13,11 +13,13 @@
     },
     {
       "role": "tool",
-      "content": "Wrote main.ts with the replay loop, fee model, position cap, and PnL output."
+      "tool_call_id": "call-build-1",
+      "name": "write_file",
+      "content": "Wrote main.ts with the replay reader, position book, fee handling and net PnL output."
     },
     {
       "role": "assistant",
-      "content": "The entrypoint is written. I will run the kit's local checker next to confirm it passes."
+      "content": "main.ts is written. I will run the kit's local checker next and fix any failure it reports."
     }
   ]
 }
