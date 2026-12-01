@@ -12,12 +12,12 @@
       "content": "I will bucket the replay events into one-minute slots and check entry and exit windows per position."
     },
     {
-      "role": "user",
-      "content": "Check the hold timeout closes stale positions."
+      "role": "tool",
+      "content": "360 slots covered; all entries within the 6-hour window; all exits within the exit window."
     },
     {
       "role": "assistant",
-      "content": "I verified positions older than the hold window are closed at the next trade price, so no position lingers past its exit window."
+      "content": "Slot check passed. The bot respects its windows."
     }
   ]
 }

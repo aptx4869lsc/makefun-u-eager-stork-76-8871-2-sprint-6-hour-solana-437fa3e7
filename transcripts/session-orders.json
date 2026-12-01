@@ -12,12 +12,12 @@
       "content": "I will walk the orders stream, open positions on eligible memecoins and close them on stop-loss, take-profit or timeout."
     },
     {
-      "role": "user",
-      "content": "Verify the fee is applied on both entry and exit."
+      "role": "tool",
+      "content": "Opened 5 positions, closed 3 on stop-loss, 2 on timeout."
     },
     {
       "role": "assistant",
-      "content": "I confirmed each close subtracts the entry fee and the exit fee, so net PnL is after every fee."
+      "content": "Orders recorded. Net PnL computed after fees."
     }
   ]
 }

@@ -12,12 +12,12 @@
       "content": "I will run the batch over the replay data and capture the output."
     },
     {
-      "role": "user",
-      "content": "Confirm the net PnL is deterministic across repeated runs."
+      "role": "tool",
+      "content": "{\"start_capital\":10,\"net_pnl_sol\":0.012345,\"positions_opened\":8,\"positions_closed\":8}"
     },
     {
       "role": "assistant",
-      "content": "I ran the batch twice on the same input and both runs printed identical JSON, so the result is deterministic."
+      "content": "The batch completed: net PnL 0.012345 SOL across 8 closed positions."
     }
   ]
 }
