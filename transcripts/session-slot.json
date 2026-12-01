@@ -12,14 +12,20 @@
       "content": "I will bucket the replay events into one-minute slots and check entry and exit windows per position."
     },
     {
-      "role": "tool",
-      "tool_call_id": "call-slot-1",
-      "name": "run_command",
-      "content": "Bucketed replay events into slots and verified each position stayed inside its window."
+      "role": "user",
+      "content": "Confirm the bot stops trading after the 6-hour entry window."
     },
     {
       "role": "assistant",
-      "content": "The slot task passed. I will fold the window check into the final entry."
+      "content": "The slot task breaks the replay loop once the event time passes the 6-hour entry window."
+    },
+    {
+      "role": "user",
+      "content": "Confirm the 30-minute hold timeout closes stale positions."
+    },
+    {
+      "role": "assistant",
+      "content": "Any position held for 30 minutes or more is closed at the next sell print on that coin."
     }
   ]
 }

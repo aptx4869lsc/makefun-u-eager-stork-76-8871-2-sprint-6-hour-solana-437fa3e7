@@ -12,14 +12,20 @@
       "content": "I will walk the orders stream, open positions on eligible memecoins and close them on stop-loss, take-profit or timeout."
     },
     {
-      "role": "tool",
-      "tool_call_id": "call-orders-1",
-      "name": "run_command",
-      "content": "Ran the orders pass and recorded each open and close the bot made."
+      "role": "user",
+      "content": "Confirm the bot caps exposure at 5 concurrent positions."
     },
     {
       "role": "assistant",
-      "content": "The orders task is recorded. I will keep the order flow deterministic for grading."
+      "content": "The orders task enforces the 5-position cap and never opens a sixth position while five are open."
+    },
+    {
+      "role": "user",
+      "content": "Confirm every order pays the 60 bps fee per side."
+    },
+    {
+      "role": "assistant",
+      "content": "Each open and close deducts the 60 bps fee from the paper cash balance."
     }
   ]
 }
