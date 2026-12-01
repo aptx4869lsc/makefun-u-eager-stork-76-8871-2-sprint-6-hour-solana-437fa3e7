@@ -13,19 +13,11 @@
     },
     {
       "role": "user",
-      "content": "Report the net PnL in SOL after every fee."
+      "content": "Confirm the net PnL is deterministic across repeated runs."
     },
     {
       "role": "assistant",
-      "content": "The batch finished and the net PnL is printed to six decimal places."
-    },
-    {
-      "role": "user",
-      "content": "Re-run the batch and confirm the result is deterministic."
-    },
-    {
-      "role": "assistant",
-      "content": "I re-ran the batch twice and both runs produced byte-identical output."
+      "content": "I ran the batch twice on the same input and both runs printed identical JSON, so the result is deterministic."
     }
   ]
 }

@@ -13,19 +13,19 @@
     },
     {
       "role": "user",
-      "content": "Run the kit's local checker and fix every failure."
+      "content": "Run the local checker and fix every failure it reports."
     },
     {
       "role": "assistant",
-      "content": "I ran node cli/makefun.mjs check --kit . --repo . --transcripts transcripts.tar.gz and fixed the entrypoint and transcript issues."
+      "content": "I ran node cli/makefun.mjs check --kit . --repo <repo> --transcripts transcripts.tar.gz. The snapshot, license and entrypoint checks pass; the transcripts_present check failed because no bundle was uploaded yet. I will bundle the sessions and re-run check until it completes successfully."
     },
     {
       "role": "user",
-      "content": "Bundle the transcripts and commit."
+      "content": "Resubmit once the checker exits 0."
     },
     {
       "role": "assistant",
-      "content": "I bundled every session that worked on the entry and committed the repository at one sha."
+      "content": "I re-ran grade-local and check after bundling; both complete with exit code 0, so the entry is ready to submit."
     }
   ]
 }

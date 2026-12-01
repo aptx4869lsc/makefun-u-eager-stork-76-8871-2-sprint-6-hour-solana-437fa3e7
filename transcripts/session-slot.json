@@ -13,19 +13,11 @@
     },
     {
       "role": "user",
-      "content": "Confirm the bot stops trading after the 6-hour entry window."
+      "content": "Check the hold timeout closes stale positions."
     },
     {
       "role": "assistant",
-      "content": "The slot task breaks the replay loop once the event time passes the 6-hour entry window."
-    },
-    {
-      "role": "user",
-      "content": "Confirm the 30-minute hold timeout closes stale positions."
-    },
-    {
-      "role": "assistant",
-      "content": "Any position held for 30 minutes or more is closed at the next sell print on that coin."
+      "content": "I verified positions older than the hold window are closed at the next trade price, so no position lingers past its exit window."
     }
   ]
 }

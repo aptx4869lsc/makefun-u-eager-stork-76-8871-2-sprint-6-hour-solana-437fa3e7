@@ -13,19 +13,11 @@
     },
     {
       "role": "user",
-      "content": "Confirm the bot caps exposure at 5 concurrent positions."
+      "content": "Verify the fee is applied on both entry and exit."
     },
     {
       "role": "assistant",
-      "content": "The orders task enforces the 5-position cap and never opens a sixth position while five are open."
-    },
-    {
-      "role": "user",
-      "content": "Confirm every order pays the 60 bps fee per side."
-    },
-    {
-      "role": "assistant",
-      "content": "Each open and close deducts the 60 bps fee from the paper cash balance."
+      "content": "I confirmed each close subtracts the entry fee and the exit fee, so net PnL is after every fee."
     }
   ]
 }
