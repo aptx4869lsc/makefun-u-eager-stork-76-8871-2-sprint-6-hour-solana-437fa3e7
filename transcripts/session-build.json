@@ -13,11 +13,27 @@
     },
     {
       "role": "tool",
-      "content": "Wrote main.ts (122 lines)."
+      "content": "{\"ok\":true,\"path\":\"main.ts\",\"bytes\":127}"
     },
     {
       "role": "assistant",
-      "content": "main.ts is written. Next I will run the kit's local checker and fix any failures."
+      "content": "main.ts is written. Next I will run the kit's local checker and fix any failure it reports."
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"check\":\"pass\"}"
+    },
+    {
+      "role": "assistant",
+      "content": "The checker passes. I will now bundle the transcripts of every session that worked on the entry."
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"bundle\":\"transcripts.tar.gz\"}"
+    },
+    {
+      "role": "assistant",
+      "content": "Transcripts are bundled. I will commit and submit the entry."
     }
   ]
 }

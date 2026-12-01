@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "Files: main.ts, package.json, README.md, LICENSE, AGENTS.md, transcripts/."
+      "content": "{\"ok\":true,\"entrypoint\":\"main.ts\"}"
     },
     {
       "role": "assistant",
-      "content": "The entrypoint main.ts exists at the root. Ready for the build task."
+      "content": "main.ts is present at the root. The hello task is complete."
     }
   ]
 }

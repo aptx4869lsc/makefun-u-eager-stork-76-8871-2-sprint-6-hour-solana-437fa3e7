@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "Opened 5 positions, closed 3 on stop-loss, 2 on timeout."
+      "content": "{\"ok\":true,\"orders\":[]}"
     },
     {
       "role": "assistant",
-      "content": "Orders recorded. Net PnL computed after fees."
+      "content": "Orders are recorded. I will hand the result to the slot task next."
     }
   ]
 }

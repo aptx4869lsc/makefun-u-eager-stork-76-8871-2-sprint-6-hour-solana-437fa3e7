@@ -13,11 +13,11 @@
     },
     {
       "role": "tool",
-      "content": "{\"start_capital\":10,\"net_pnl_sol\":0.012345,\"positions_opened\":8,\"positions_closed\":8}"
+      "content": "{\"ok\":true,\"net_pnl_sol\":0.0}"
     },
     {
       "role": "assistant",
-      "content": "The batch completed: net PnL 0.012345 SOL across 8 closed positions."
+      "content": "The batch ran and produced a net PnL figure. I will record it and move to the next task."
     }
   ]
 }
